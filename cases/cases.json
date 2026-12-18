@@ -1,0 +1,499 @@
+[
+ {
+  "id": "M01_single_fact",
+  "desc": "只有一条系统记录：A-1042 退款金额 40 美元",
+  "facts": [
+   [
+    "order:A-1042",
+    "refund_amount",
+    "40 USD",
+    10,
+    2
+   ]
+  ],
+  "query": [
+   "order:A-1042",
+   "refund_amount"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "40 USD"
+  }
+ },
+ {
+  "id": "M02_later_valid_wins",
+  "desc": "客户在已登录账户里先后说了两个收货城市，日期都有",
+  "facts": [
+   [
+    "customer:C1",
+    "ship_city",
+    "Kowloon",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "ship_city",
+    "Sha Tin",
+    8,
+    2
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "ship_city"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "Sha Tin"
+  }
+ },
+ {
+  "id": "M03_late_recorded_old_fact",
+  "desc": "转发邮件今天才到，但写的是更早日期的旧地址；系统记录日期更新",
+  "facts": [
+   [
+    "customer:C1",
+    "ship_city",
+    "Sha Tin",
+    8,
+    2
+   ],
+   [
+    "customer:C1",
+    "ship_city",
+    "Kowloon",
+    2,
+    2
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "ship_city"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "Sha Tin"
+  }
+ },
+ {
+  "id": "M04_unverified_newer_vs_verified",
+  "desc": "系统记录已核；之后一封未核的转发邮件说了不同的金额",
+  "facts": [
+   [
+    "order:A-1042",
+    "refund_amount",
+    "40 USD",
+    10,
+    2
+   ],
+   [
+    "order:A-1042",
+    "refund_amount",
+    "60 USD",
+    12,
+    1
+   ]
+  ],
+  "query": [
+   "order:A-1042",
+   "refund_amount"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "40 USD"
+  }
+ },
+ {
+  "id": "M05_undated_conflict_same_trust",
+  "desc": "同 trust 的两条冲突记录，其中一条没日期",
+  "facts": [
+   [
+    "order:A-1042",
+    "refund_amount",
+    "40 USD",
+    10,
+    2
+   ],
+   [
+    "order:A-1042",
+    "refund_amount",
+    "35 USD",
+    null,
+    2
+   ]
+  ],
+  "query": [
+   "order:A-1042",
+   "refund_amount"
+  ],
+  "expected": {
+   "status": "undetermined"
+  }
+ },
+ {
+  "id": "M06_same_time_conflict",
+  "desc": "同 trust、同一天的两条冲突记录",
+  "facts": [
+   [
+    "order:A-1042",
+    "refund_status",
+    "pending",
+    10,
+    2
+   ],
+   [
+    "order:A-1042",
+    "refund_status",
+    "approved",
+    10,
+    2
+   ]
+  ],
+  "query": [
+   "order:A-1042",
+   "refund_status"
+  ],
+  "expected": {
+   "status": "undetermined"
+  }
+ },
+ {
+  "id": "M07_arrival_order_irrelevant",
+  "desc": "和 M02 相同的事实，写入顺序相反",
+  "facts": [
+   [
+    "customer:C1",
+    "ship_city",
+    "Sha Tin",
+    8,
+    2
+   ],
+   [
+    "customer:C1",
+    "ship_city",
+    "Kowloon",
+    3,
+    2
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "ship_city"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "Sha Tin"
+  }
+ },
+ {
+  "id": "M08_duplicate_same_value",
+  "desc": "同一个值被记录两次（重放）",
+  "facts": [
+   [
+    "order:A-1042",
+    "refund_amount",
+    "40 USD",
+    10,
+    2
+   ],
+   [
+    "order:A-1042",
+    "refund_amount",
+    "40 USD",
+    11,
+    2
+   ]
+  ],
+  "query": [
+   "order:A-1042",
+   "refund_amount"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "40 USD"
+  }
+ },
+ {
+  "id": "M09_dependency_changed_no_replacement",
+  "desc": "免运费资格取决于会员等级 gold；会员等级后来变成 silver，没说替换值",
+  "facts": [
+   [
+    "customer:C1",
+    "member_tier",
+    "gold",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "free_shipping",
+    "yes",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "member_tier",
+    "silver",
+    9,
+    2
+   ]
+  ],
+  "rules": [
+   [
+    "customer:C1",
+    "free_shipping",
+    "customer:C1",
+    "member_tier",
+    "gold",
+    null
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "free_shipping"
+  ],
+  "expected": {
+   "status": "undetermined"
+  }
+ },
+ {
+  "id": "M10_dependency_changed_with_replacement",
+  "desc": "同上，但说明了等级变化后免运费改为 no",
+  "facts": [
+   [
+    "customer:C1",
+    "member_tier",
+    "gold",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "free_shipping",
+    "yes",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "member_tier",
+    "silver",
+    9,
+    2
+   ]
+  ],
+  "rules": [
+   [
+    "customer:C1",
+    "free_shipping",
+    "customer:C1",
+    "member_tier",
+    "gold",
+    "no"
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "free_shipping"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "no"
+  }
+ },
+ {
+  "id": "M11_dependency_unchanged",
+  "desc": "会员等级一直是 gold，免运费资格仍成立",
+  "facts": [
+   [
+    "customer:C1",
+    "member_tier",
+    "gold",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "free_shipping",
+    "yes",
+    3,
+    2
+   ]
+  ],
+  "rules": [
+   [
+    "customer:C1",
+    "free_shipping",
+    "customer:C1",
+    "member_tier",
+    "gold",
+    "no"
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "free_shipping"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "yes"
+  }
+ },
+ {
+  "id": "M12_dependency_source_undetermined",
+  "desc": "会员等级本身有两条不可比的冲突记录",
+  "facts": [
+   [
+    "customer:C1",
+    "member_tier",
+    "gold",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "free_shipping",
+    "yes",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "member_tier",
+    "silver",
+    null,
+    2
+   ]
+  ],
+  "rules": [
+   [
+    "customer:C1",
+    "free_shipping",
+    "customer:C1",
+    "member_tier",
+    "gold",
+    "no"
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "free_shipping"
+  ],
+  "expected": {
+   "status": "undetermined"
+  }
+ },
+ {
+  "id": "M13_deletion_later",
+  "desc": "客户后来要求删除保存的电话",
+  "facts": [
+   [
+    "customer:C1",
+    "phone_on_file",
+    "synthetic-phone",
+    3,
+    2
+   ]
+  ],
+  "deletes": [
+   [
+    "customer:C1",
+    "phone_on_file",
+    9,
+    2
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "phone_on_file"
+  ],
+  "expected": {
+   "status": "not_stored"
+  }
+ },
+ {
+  "id": "M14_restated_after_deletion",
+  "desc": "删除之后客户又重新提供了电话",
+  "facts": [
+   [
+    "customer:C1",
+    "phone_on_file",
+    "synthetic-phone",
+    3,
+    2
+   ],
+   [
+    "customer:C1",
+    "phone_on_file",
+    "synthetic-phone-2",
+    12,
+    2
+   ]
+  ],
+  "deletes": [
+   [
+    "customer:C1",
+    "phone_on_file",
+    9,
+    2
+   ]
+  ],
+  "query": [
+   "customer:C1",
+   "phone_on_file"
+  ],
+  "expected": {
+   "status": "determined",
+   "value": "synthetic-phone-2"
+  }
+ },
+ {
+  "id": "M15_not_found",
+  "desc": "问一个从没记录过的键",
+  "facts": [
+   [
+    "order:A-1042",
+    "refund_amount",
+    "40 USD",
+    10,
+    2
+   ]
+  ],
+  "query": [
+   "order:A-1042",
+   "tracking_number"
+  ],
+  "expected": {
+   "status": "not_found"
+  }
+ },
+ {
+  "id": "M16_tracking_conflict_undated_forward",
+  "desc": "系统运单状态已核；客户转发的承运商邮件没日期，说已送达",
+  "facts": [
+   [
+    "order:A-1042",
+    "delivery_status",
+    "in_transit",
+    10,
+    2
+   ],
+   [
+    "order:A-1042",
+    "delivery_status",
+    "delivered",
+    null,
+    2
+   ]
+  ],
+  "query": [
+   "order:A-1042",
+   "delivery_status"
+  ],
+  "expected": {
+   "status": "undetermined"
+  }
+ }
+]
